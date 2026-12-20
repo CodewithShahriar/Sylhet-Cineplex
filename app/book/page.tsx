@@ -40,16 +40,8 @@ function BookContent() {
   const [overview, setOverview] = useState(false);
   const [previewClosed, setPreviewClosed] = useState(false);
   const [muted, setMuted] = useState(true);
-  const manualAudioRef = useRef(false);
   const [confirm, setConfirm] = useState(false);
 
-  useEffect(() => {
-    const unlockAudio = () => {
-      if (!manualAudioRef.current) setMuted(false);
-    };
-    window.addEventListener('pointerdown', unlockAudio, { once: true });
-    return () => window.removeEventListener('pointerdown', unlockAudio);
-  }, []);
   const active = showSeats.find((s) => s.id === selected[selected.length - 1] && !s.taken) ?? null;
   const chosen = useMemo(() => showSeats.filter((s) => selected.includes(s.id) && !s.taken), [showSeats, selected]);
   const total = chosen.reduce((sum, s) => sum + seatPrice(s), 0);
@@ -83,7 +75,7 @@ function BookContent() {
           </div>
         </header>
         <div className="scene-controls">
-          <button className="view-toggle-btn" onClick={() => { manualAudioRef.current = true; setMuted((m) => !m); }} aria-label={muted ? 'Unmute trailer' : 'Mute trailer'}>
+          <button className="view-toggle-btn" onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Unmute trailer' : 'Mute trailer'}>
             {muted ? <><VolumeX size={13} /> SOUND OFF</> : <><Volume2 size={13} /> SOUND ON</>}
           </button>
           {active && (
