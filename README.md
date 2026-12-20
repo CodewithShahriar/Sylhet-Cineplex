@@ -15,7 +15,7 @@ A modern cinema booking platform featuring an interactive 3D auditorium, immersi
 
 <br />
 
-<img src="./public/images/preview-3d-booking.jpg" alt="Sylhet Cineplex 3D Auditorium & Seat Selection Preview" width="100%" />
+<a href="./public/videos/sylhet-cineplex.mp4"><strong>▶ Watch the Sylhet Cineplex demo video</strong></a>
 
 </div>
 
