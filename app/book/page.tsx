@@ -1,0 +1,265 @@
+'use client';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { ArrowDown, ArrowLeft, ArrowRight, Eye, Info, Maximize2, Sparkles, X } from 'lucide-react';
+import { Suspense, useMemo, useState } from 'react';
+import { getMovie } from '../../lib/movies';
+import { price, rows, seats, Seat, viewFor } from '../../lib/seats';
+import TicketModal from '../../components/TicketModal';
+
+const CinemaScene = dynamic(() => import('../../components/CinemaScene'), {
+  ssr: false,
+  loading: () => (
+    <div className="scene-loading">
+      Preparing your auditorium<span>✦</span>
+    </div>
+  ),
+});
+
+function BookContent() {
+  const params = useSearchParams();
+  const movie = getMovie(params.get('movie'));
+  const showtime = params.get('time') || movie.showtimes[0];
+
+  const [selected, setSelected] = useState<string[]>([]);
+  const [overview, setOverview] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const active = seats.find((s) => s.id === selected[selected.length - 1]) ?? null;
+  const chosen = useMemo(() => seats.filter((s) => selected.includes(s.id)), [selected]);
+  const total = chosen.reduce((sum, s) => sum + price(s), 0);
+  const view = active ? viewFor(active) : null;
+
+  const toggle = (s: Seat) => {
+    if (s.taken) return;
+    const removing = selected.includes(s.id);
+    if (!removing) setOverview(false);
+    setSelected((prev) => (removing ? prev.filter((id) => id !== s.id) : [...prev, s.id]));
+  };
+
+  return (
+    <main className="experience">
+      <section className="visual">
+        <CinemaScene active={active} overview={overview} />
+        <header className="brand">
+          <Link className="wordmark" href="/">
+            <span className="brand-mark">S</span>
+            <span>
+              SYLHET<span className="brand-light"> CINEPLEX</span>
+            </span>
+          </Link>
+          <div className="brand-right">
+            <Link href="/" className="back-home-pill">
+              <ArrowLeft size={11} /> HOME
+            </Link>
+            <span className="live-dot" /> IMMERSIVE SEATING <span className="brand-divider" /> {movie.hall.toUpperCase()}
+          </div>
+        </header>
+        {active && (
+          <button className="view-toggle" onClick={() => setOverview((v) => !v)}>
+            {overview ? (
+              <>
+                <Eye size={13} />
+                VIEW FROM {active.id}
+              </>
+            ) : (
+              <>
+                <Maximize2 size={13} />
+                FULL HALL VIEW
+              </>
+            )}
+          </button>
+        )}
+        {(!active || overview) && (
+          <div className="visual-caption">
+            <span>
+              THE PERFECT VIEW, <em>FOUND.</em>
+            </span>
+            <span>
+              {movie.title.toUpperCase()} · {movie.format.toUpperCase()} · SYLHET
+            </span>
+          </div>
+        )}
+        {active && !overview && view && (
+          <motion.div className="view-overlay" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+            <div className="overlay-head">
+              <span>
+                <i className="live-dot" /> VIEW FROM {active.id}
+              </span>
+              <span>LIVE PREVIEW</span>
+            </div>
+            <div className="overlay-grid">
+              <div>
+                <strong>
+                  {view.distance.toFixed(1)}
+                  <small>m</small>
+                </strong>
+                <label>TO SCREEN</label>
+              </div>
+              <div>
+                <strong>
+                  {Math.round(view.fov)}
+                  <small>°</small>
+                </strong>
+                <label>FIELD OF VIEW</label>
+              </div>
+              <div>
+                <strong>
+                  1.2<small>m</small>
+                </strong>
+                <label>EYE HEIGHT</label>
+              </div>
+            </div>
+            <div className={`category ${view.category === 'Sweet Spot' ? 'sweet' : ''}`}>
+              <Sparkles size={13} />
+              {view.category.toUpperCase()}
+            </div>
+          </motion.div>
+        )}
+        {!active && (
+          <div className="scene-hint">
+            <span>SELECT A SEAT TO STEP INSIDE</span>
+            <ArrowDown size={13} />
+          </div>
+        )}
+      </section>
+      <section className="booking">
+        <div className="booking-inner">
+          <div className="booking-top">
+            <div>
+              <div className="eyebrow">{movie.title.toUpperCase()} · {movie.format.toUpperCase()}</div>
+              <h1>
+                Choose your <em>seat.</em>
+              </h1>
+            </div>
+            <div className="session">
+              <span>
+                {movie.hall.toUpperCase()} <b>·</b> FRIDAY, NOV 14 <b>·</b> {showtime}
+              </span>
+            </div>
+          </div>
+          <div className="map-area">
+            <div className="screen-direction">
+              <span /> SCREEN <span />
+            </div>
+            <div className="screen-arc" />
+            <div className="seat-grid" aria-label="Choose a cinema seat">
+              {rows.map((row, r) => (
+                <div className="seat-row" key={row}>
+                  <span className="row-label">{row}</span>
+                  <div className="seat-cells">
+                    {seats
+                      .filter((s) => s.row === r)
+                      .flatMap((s) => {
+                        const btn = (
+                          <button
+                            key={s.id}
+                            className={`seat ${s.taken ? 'taken' : ''} ${s.type === 'Recliner' ? 'recliner' : ''} ${
+                              selected.includes(s.id) ? 'selected' : ''
+                            }`}
+                            disabled={s.taken}
+                            onClick={() => toggle(s)}
+                            title={`${s.id} · ${s.type} · ৳${price(s)}`}
+                            aria-label={`${s.id}, ${s.type}, ${
+                              s.taken ? 'taken' : selected.includes(s.id) ? 'selected' : 'available'
+                            }, ৳${price(s)}`}
+                          >
+                            <span>{s.col + 1}</span>
+                          </button>
+                        );
+                        return s.col === 6 ? [btn, <span key={`${row}-aisle`} className="aisle-gap" aria-hidden="true" />] : [btn];
+                      })}
+                  </div>
+                  <span className="row-label">{row}</span>
+                </div>
+              ))}
+            </div>
+            <div className="legend">
+              <span>
+                <i className="key available" />
+                Available
+              </span>
+              <span>
+                <i className="key key-taken" />
+                Taken
+              </span>
+              <span>
+                <i className="key key-selected" />
+                Selected
+              </span>
+              <span>
+                <i className="key key-recliner" />
+                Recliner +৳300
+              </span>
+              <span className="seat-note">
+                <Info size={12} />
+                Hover for seat details
+              </span>
+            </div>
+          </div>
+          <div className="pricing-note">
+            <span>
+              STANDARD <b>৳450</b>
+            </span>
+            <span>
+              RECLINER <b>৳750</b>
+            </span>
+            <span className="pricing-spacer" />
+            <span>ALL PRICES INCLUDE TAX</span>
+          </div>
+        </div>
+        <footer className="checkout">
+          <div className="selection-summary">
+            <span className="checkout-label">
+              YOUR SEATS <b>{chosen.length.toString().padStart(2, '0')}</b>
+            </span>
+            <div className="selected-tags">
+              {chosen.length ? (
+                chosen.map((s) => (
+                  <button key={s.id} onClick={() => toggle(s)} title={`Remove ${s.id}`}>
+                    {s.id}
+                    <X size={11} />
+                  </button>
+                ))
+              ) : (
+                <span className="empty-seats">Choose a seat to begin</span>
+              )}
+            </div>
+          </div>
+          <div className="checkout-total">
+            <span>
+              TOTAL <small>BDT</small>
+            </span>
+            <strong>৳{total}</strong>
+          </div>
+          <button className="book-button" disabled={!chosen.length} onClick={() => setConfirm(true)}>
+            CONTINUE <ArrowRight size={15} />
+          </button>
+        </footer>
+        <TicketModal
+          open={confirm}
+          chosen={chosen}
+          total={total}
+          movieTitle={movie.title}
+          showtime={showtime}
+          hall={movie.hall}
+          format={movie.format}
+          onClose={() => setConfirm(false)}
+          onComplete={() => {
+            setSelected([]);
+            setOverview(false);
+          }}
+        />
+      </section>
+    </main>
+  );
+}
+
+export default function BookPage() {
+  return (
+    <Suspense fallback={<div className="scene-loading">Preparing your auditorium<span>✦</span></div>}>
+      <BookContent />
+    </Suspense>
+  );
+}
