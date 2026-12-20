@@ -1,7 +1,6 @@
 export type Seat = { id: string; row: number; col: number; type: 'Standard' | 'Recliner'; taken: boolean };
 export const rows = 'ABCDEFGHI'.split('');
-const takenIds = new Set(['A2','A7','A8','A13','B1','B5','B6','B11','C3','C4','C10','C14','D2','D9','D10','E1','E6','E7','E12','F3','F11','G4','G5','G13','H2','H8','H9','I1','I7','I14']);
-export const seats: Seat[] = rows.flatMap((row, r) => Array.from({ length: 14 }, (_, c) => ({ id: `${row}${c+1}`, row:r, col:c, type: (r >= 5 && c >= 4 && c <= 9) || (r === 4 && c >= 5 && c <= 8) ? 'Recliner' as const : 'Standard' as const, taken:takenIds.has(`${row}${c+1}`) })));
+export const seats: Seat[] = rows.flatMap((row, r) => Array.from({ length: 14 }, (_, c) => ({ id: `${row}${c+1}`, row:r, col:c, type: (r >= 5 && c >= 4 && c <= 9) || (r === 4 && c >= 5 && c <= 8) ? 'Recliner' as const : 'Standard' as const, taken:false })));
 export const price = (seat: Seat) => seat.type === 'Recliner' ? 750 : 450;
 // World layout: row A is closest to the screen; row I is at the rear.
 export const SCREEN_Z = -18;

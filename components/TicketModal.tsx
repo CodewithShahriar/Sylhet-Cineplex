@@ -93,31 +93,37 @@ export default function TicketModal({
   total,
   movieTitle = 'Dilwale Dulhania Le Jayenge',
   showtime = '19:45',
+  showDate = '2026-11-14',
   hall = 'Hall 03',
   format = 'IMAX',
   onClose,
   onComplete,
+  priceForSeat,
 }: {
   open: boolean;
   chosen: Seat[];
   total: number;
   movieTitle?: string;
   showtime?: string;
+  showDate?: string;
   hall?: string;
   format?: string;
   onClose: () => void;
-  onComplete: () => void;
+  onComplete: (customer: { name: string; email: string; phone: string }, bookingId: string) => void;
+  priceForSeat?: (seat: Seat) => number;
 }) {
   const reduce = useReducedMotion();
   const [step, setStep] = useState<Step>('summary');
   const [method, setMethod] = useState<PayMethod>('bKash');
   const [bookingId, setBookingId] = useState('SCX-849201');
+  const [customer, setCustomer] = useState({ name: '', email: '', phone: '' });
+  const getPrice = priceForSeat ?? price;
 
   const standardCount = chosen.filter((s) => s.type === 'Standard').length;
   const reclinerCount = chosen.filter((s) => s.type === 'Recliner').length;
 
   const resetAndClose = () => {
-    if (step === 'confirmed') onComplete();
+    if (step === 'confirmed') onComplete(customer, bookingId);
     setStep('summary');
     onClose();
   };
@@ -167,7 +173,7 @@ export default function TicketModal({
                     <span className="ticket-hall">{hall.toUpperCase()} · {format.toUpperCase()}</span>
                   </div>
                   <h2 className="ticket-movie">{movieTitle.toUpperCase()}</h2>
-                  <p className="ticket-meta">FRIDAY, NOV 14 · {showtime} · SYLHET, BANGLADESH</p>
+                  <p className="ticket-meta">{new Date(`${showDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()} · {showtime} · SYLHET, BANGLADESH</p>
                 </div>
 
                 <div className="ticket-divider">
@@ -202,7 +208,7 @@ export default function TicketModal({
                         <span className="seat-desc">
                           Row {String.fromCharCode(65 + s.row)} · Seat {s.col + 1} · <small>{s.type}</small>
                         </span>
-                        <b>৳{price(s)}</b>
+                        <b>৳{getPrice(s)}</b>
                       </div>
                     ))}
                   </div>
@@ -222,7 +228,16 @@ export default function TicketModal({
                     </div>
                   </div>
 
-                  <button className="book-button modal-done" onClick={() => setStep('payment')}>
+                  <div className="ticket-customer-fields">
+                    <label>CUSTOMER DETAILS</label>
+                    <div>
+                      <input value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} placeholder="Full name" aria-label="Customer full name" required />
+                      <input type="email" value={customer.email} onChange={(event) => setCustomer({ ...customer, email: event.target.value })} placeholder="Email address" aria-label="Customer email" required />
+                      <input type="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} placeholder="Phone number" aria-label="Customer phone" required />
+                    </div>
+                  </div>
+
+                  <button className="book-button modal-done" disabled={!customer.name.trim() || !customer.email.trim() || !customer.phone.trim()} onClick={() => setStep('payment')}>
                     PROCEED TO PAYMENT · ৳{total} <ArrowRight size={15} />
                   </button>
                 </div>

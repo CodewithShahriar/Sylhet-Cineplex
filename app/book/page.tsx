@@ -3,11 +3,13 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowLeft, ArrowRight, Eye, Info, Maximize2, Sparkles, X } from 'lucide-react';
-import { Suspense, useMemo, useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight, Eye, Info, Maximize2, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { getMovie } from '../../lib/movies';
-import { price, rows, seats, Seat, viewFor } from '../../lib/seats';
+import { rows, seats, Seat, viewFor } from '../../lib/seats';
 import TicketModal from '../../components/TicketModal';
+import { DEMO_DATES, makeBookingId, makeShowId, occupiedSeatIds, readStore, updateStore } from '../../lib/booking-store';
+import { useBookingStore } from '../../lib/use-booking-store';
 
 const CinemaScene = dynamic(() => import('../../components/CinemaScene'), {
   ssr: false,
@@ -22,17 +24,38 @@ function BookContent() {
   const params = useSearchParams();
   const movie = getMovie(params.get('movie'));
   const showtime = params.get('time') || movie.showtimes[0];
+  const dayIndex = Math.min(2, Math.max(0, Number(params.get('day') || 0)));
+  const showDate = DEMO_DATES[dayIndex];
+  const showDateLabel = new Date(`${showDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase();
+  const showId = makeShowId(movie.slug, movie.hall, showDate, showtime);
+  const store = useBookingStore();
+  const currentShow = store.shows.find((item) => item.id === showId);
+  const bookedIds = occupiedSeatIds(store, showId);
+  const blockedIds = new Set(store.blockedSeats[showId] ?? []);
+  const showSeats = seats.map((seat) => ({ ...seat, type: store.seatTypes[showId]?.[seat.id] ?? seat.type, taken: bookedIds.has(seat.id) || blockedIds.has(seat.id) }));
+  const seatPrice = (seat: Seat) => seat.type === 'Recliner' ? currentShow?.reclinerPrice ?? 750 : currentShow?.standardPrice ?? 450;
 
   const [selected, setSelected] = useState<string[]>([]);
   const [overview, setOverview] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const manualAudioRef = useRef(false);
   const [confirm, setConfirm] = useState(false);
-  const active = seats.find((s) => s.id === selected[selected.length - 1]) ?? null;
-  const chosen = useMemo(() => seats.filter((s) => selected.includes(s.id)), [selected]);
-  const total = chosen.reduce((sum, s) => sum + price(s), 0);
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      if (!manualAudioRef.current) setMuted(false);
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    return () => window.removeEventListener('pointerdown', unlockAudio);
+  }, []);
+  const active = showSeats.find((s) => s.id === selected[selected.length - 1] && !s.taken) ?? null;
+  const chosen = useMemo(() => showSeats.filter((s) => selected.includes(s.id) && !s.taken), [showSeats, selected]);
+  const total = chosen.reduce((sum, s) => sum + seatPrice(s), 0);
   const view = active ? viewFor(active) : null;
 
   const toggle = (s: Seat) => {
-    if (s.taken) return;
+    const liveSeat = showSeats.find((item) => item.id === s.id);
+    if (!liveSeat || liveSeat.taken || currentShow?.enabled === false) return;
     const removing = selected.includes(s.id);
     if (!removing) setOverview(false);
     setSelected((prev) => (removing ? prev.filter((id) => id !== s.id) : [...prev, s.id]));
@@ -41,7 +64,7 @@ function BookContent() {
   return (
     <main className="experience">
       <section className="visual">
-        <CinemaScene active={active} overview={overview} />
+        <CinemaScene active={active} overview={overview} muted={muted} />
         <header className="brand">
           <Link className="wordmark" href="/">
             <img className="brand-logo" src="/images/sylhet-cineplex-logo.png" alt="Sylhet Cineplex" />
@@ -56,21 +79,26 @@ function BookContent() {
             <span className="live-dot" /> IMMERSIVE SEATING <span className="brand-divider" /> {movie.hall.toUpperCase()}
           </div>
         </header>
-        {active && (
-          <button className="view-toggle" onClick={() => setOverview((v) => !v)}>
-            {overview ? (
-              <>
-                <Eye size={13} />
-                VIEW FROM {active.id}
-              </>
-            ) : (
-              <>
-                <Maximize2 size={13} />
-                FULL HALL VIEW
-              </>
-            )}
+        <div className="scene-controls">
+          <button className="view-toggle-btn" onClick={() => { manualAudioRef.current = true; setMuted((m) => !m); }} aria-label={muted ? 'Unmute trailer' : 'Mute trailer'}>
+            {muted ? <><VolumeX size={13} /> SOUND OFF</> : <><Volume2 size={13} /> SOUND ON</>}
           </button>
-        )}
+          {active && (
+            <button className="view-toggle-btn" onClick={() => setOverview((v) => !v)}>
+              {overview ? (
+                <>
+                  <Eye size={13} />
+                  VIEW FROM {active.id}
+                </>
+              ) : (
+                <>
+                  <Maximize2 size={13} />
+                  FULL HALL VIEW
+                </>
+              )}
+            </button>
+          )}
+        </div>
         {(!active || overview) && (
           <div className="visual-caption">
             <span>
@@ -135,7 +163,7 @@ function BookContent() {
             </div>
             <div className="session">
               <span>
-                {movie.hall.toUpperCase()} <b>·</b> FRIDAY, NOV 14 <b>·</b> {showtime}
+                {movie.hall.toUpperCase()} <b>·</b> {showDateLabel} <b>·</b> {showtime}
               </span>
             </div>
           </div>
@@ -149,21 +177,21 @@ function BookContent() {
                 <div className="seat-row" key={row}>
                   <span className="row-label">{row}</span>
                   <div className="seat-cells">
-                    {seats
+                    {showSeats
                       .filter((s) => s.row === r)
                       .flatMap((s) => {
                         const btn = (
                           <button
                             key={s.id}
-                            className={`seat ${s.taken ? 'taken' : ''} ${s.type === 'Recliner' ? 'recliner' : ''} ${
+                            className={`seat ${s.taken ? (blockedIds.has(s.id) ? 'blocked' : 'taken') : ''} ${s.type === 'Recliner' ? 'recliner' : ''} ${
                               selected.includes(s.id) ? 'selected' : ''
                             }`}
-                            disabled={s.taken}
+                            disabled={s.taken || currentShow?.enabled === false}
                             onClick={() => toggle(s)}
-                            title={`${s.id} · ${s.type} · ৳${price(s)}`}
+                            title={`${s.id} · ${s.type} · ৳${seatPrice(s)}`}
                             aria-label={`${s.id}, ${s.type}, ${
-                              s.taken ? 'taken' : selected.includes(s.id) ? 'selected' : 'available'
-                            }, ৳${price(s)}`}
+                              blockedIds.has(s.id) ? 'blocked' : s.taken ? 'booked' : selected.includes(s.id) ? 'selected' : 'available'
+                            }, ৳${seatPrice(s)}`}
                           >
                             <span>{s.col + 1}</span>
                           </button>
@@ -200,10 +228,10 @@ function BookContent() {
           </div>
           <div className="pricing-note">
             <span>
-              STANDARD <b>৳450</b>
+              STANDARD <b>BDT {currentShow?.standardPrice ?? 450}</b>
             </span>
             <span>
-              RECLINER <b>৳750</b>
+              RECLINER <b>BDT {currentShow?.reclinerPrice ?? 750}</b>
             </span>
             <span className="pricing-spacer" />
             <span>ALL PRICES INCLUDE TAX</span>
@@ -243,12 +271,29 @@ function BookContent() {
           total={total}
           movieTitle={movie.title}
           showtime={showtime}
+          showDate={showDate}
           hall={movie.hall}
           format={movie.format}
           onClose={() => setConfirm(false)}
-          onComplete={() => {
+          priceForSeat={seatPrice}
+          onComplete={(customer, bookingId) => {
+            const latest = readStore();
+            const occupied = occupiedSeatIds(latest, showId);
+            if (chosen.some((seat) => occupied.has(seat.id) || (latest.blockedSeats[showId] ?? []).includes(seat.id))) {
+              window.alert('One of your selected seats is no longer available. Please choose again.');
+              setSelected([]);
+              setConfirm(false);
+              return;
+            }
+            updateStore((data) => ({ ...data, bookings: [...data.bookings, {
+              id: bookingId, customerName: customer.name, email: customer.email, phone: customer.phone,
+              showId, movieSlug: movie.slug, movieTitle: movie.title, hall: movie.hall, showDate, showTime: showtime,
+              seatIds: chosen.map((seat) => seat.id), seatTypes: Object.fromEntries(chosen.map((seat) => [seat.id, seat.type])),
+              total, status: 'Confirmed', createdAt: new Date().toISOString(),
+            }] }));
             setSelected([]);
             setOverview(false);
+            setConfirm(false);
           }}
         />
       </section>

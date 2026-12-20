@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { movies } from '../lib/movies';
 
 const FORMATS = ['All', 'IMAX', 'Dolby Atmos', '2D Digital'] as const;
-const DAYS = ['Today, Fri Nov 14', 'Sat, Nov 15', 'Sun, Nov 16'];
+const DAYS = ['Today, Sun Dec 20', 'Mon, Dec 21', 'Tue, Dec 22'];
 
 export default function HomePage() {
   const [formatFilter, setFormatFilter] = useState<(typeof FORMATS)[number]>('All');
@@ -69,9 +69,8 @@ export default function HomePage() {
             <span className="live-dot" /> ZINDABAZAR, SYLHET · IMAX &amp; DOLBY ATMOS
           </div>
           <h1>
-            Cinema, <em>Elevated.</em>
-            <br />
-            Preview Every Seat in 3D.
+            <span className="lp-hero-title-main">Cinema, <em>Elevated.</em></span>
+            <span className="lp-hero-title-sub">Preview every seat in 3D.</span>
           </h1>
           <p>
             Experience 4K Laser IMAX, 64-channel Dolby Atmos, and tiered stadium seating in the heart of Sylhet.
