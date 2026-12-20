@@ -3,17 +3,23 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight, Calendar, Clock, Coffee, Eye, Film, MapPin, Phone, Sparkles, Speaker, Ticket } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { movies } from '../lib/movies';
+import { DEMO_DATES } from '../lib/booking-store';
+import { useBookingStore } from '../lib/use-booking-store';
 
 const FORMATS = ['All', 'IMAX', 'Dolby Atmos', '2D Digital'] as const;
-const DAYS = ['Today, Sun Dec 20', 'Mon, Dec 21', 'Tue, Dec 22'];
+const dateLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 export default function HomePage() {
+  const store = useBookingStore();
   const [formatFilter, setFormatFilter] = useState<(typeof FORMATS)[number]>('All');
   const [activeDay, setActiveDay] = useState(0);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [carouselPaused, setCarouselPaused] = useState(false);
 
+  const showDates = [...new Set(store.shows.filter((show) => show.enabled).map((show) => show.date))].sort();
+  const activeDate = showDates[Math.min(activeDay, Math.max(0, showDates.length - 1))] ?? DEMO_DATES[0];
+  const movies = store.catalog.filter((movie) => movie.enabled).map((movie) => ({ ...movie, showtimes: store.shows.filter((show) => show.movieSlug === movie.slug && show.date === activeDate && show.enabled).map((show) => show.time).sort() })).filter((movie) => movie.showtimes.length > 0);
+  const dayName = activeDate === DEMO_DATES[0] ? 'Today, ' : '';
   const visibleMovies = formatFilter === 'All' ? movies : movies.filter((m) => m.format === formatFilter);
 
   useEffect(() => {
@@ -161,17 +167,17 @@ export default function HomePage() {
                     <p>{m.tagline}</p>
 
                     <div className="lp-showtimes-mini">
-                      <label>{DAYS[activeDay].toUpperCase()} · {m.hall.toUpperCase()}</label>
+                      <label>{`${dayName}${dateLabel(activeDate)}`.toUpperCase()} · {m.hall.toUpperCase()}</label>
                       <div className="lp-time-chips">
                         {m.showtimes.map((t) => (
-                          <Link key={t} href={`/book?movie=${m.slug}&time=${t}&day=${activeDay}`} className="lp-time-chip">
+                          <Link key={t} href={`/book?movie=${m.slug}&time=${t}&date=${activeDate}`} className="lp-time-chip">
                             {t}
                           </Link>
                         ))}
                       </div>
                     </div>
 
-                    <Link href={`/book?movie=${m.slug}&time=${m.showtimes[0]}&day=${activeDay}`} className="lp-buy-btn">
+                    <Link href={`/book?movie=${m.slug}&time=${m.showtimes[0]}&date=${activeDate}`} className="lp-buy-btn">
                       BUY TICKET <ArrowRight size={14} />
                     </Link>
                   </div>
@@ -192,9 +198,9 @@ export default function HomePage() {
               </h2>
             </div>
             <div className="lp-filter-pills">
-              {DAYS.map((d, idx) => (
-                <motion.button key={d} className={activeDay === idx ? 'active' : ''} onClick={() => setActiveDay(idx)} whileTap={{ scale: 0.96 }}>
-                  <Calendar size={12} /> {d}
+              {showDates.map((date, idx) => (
+                <motion.button key={date} className={activeDate === date ? 'active' : ''} onClick={() => setActiveDay(idx)} whileTap={{ scale: 0.96 }}>
+                  <Calendar size={12} /> {date === DEMO_DATES[0] ? 'Today, ' : ''}{dateLabel(date)}
                 </motion.button>
               ))}
             </div>
@@ -218,7 +224,7 @@ export default function HomePage() {
                   <strong>{m.title}</strong>
                   <div className="lp-sch-times">
                     {m.showtimes.map((t) => (
-                      <Link key={t} href={`/book?movie=${m.slug}&time=${t}&day=${activeDay}`} className="lp-sch-btn">
+                      <Link key={t} href={`/book?movie=${m.slug}&time=${t}&date=${activeDate}`} className="lp-sch-btn">
                         <b>{t}</b>
                       </Link>
                     ))}

@@ -22,14 +22,15 @@ const CinemaScene = dynamic(() => import('../../components/CinemaScene'), {
 
 function BookContent() {
   const params = useSearchParams();
-  const movie = getMovie(params.get('movie'));
+  const store = useBookingStore();
+  const movie = store.catalog.find((item) => item.slug === params.get('movie')) ?? getMovie(params.get('movie'));
   const showtime = params.get('time') || movie.showtimes[0];
   const dayIndex = Math.min(2, Math.max(0, Number(params.get('day') || 0)));
-  const showDate = DEMO_DATES[dayIndex];
+  const showDate = params.get('date') || DEMO_DATES[dayIndex];
   const showDateLabel = new Date(`${showDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase();
-  const showId = makeShowId(movie.slug, movie.hall, showDate, showtime);
-  const store = useBookingStore();
-  const currentShow = store.shows.find((item) => item.id === showId);
+  const currentShow = store.shows.find((item) => item.movieSlug === movie.slug && item.date === showDate && item.time === showtime);
+  const showHall = currentShow?.hall ?? movie.hall;
+  const showId = currentShow?.id ?? makeShowId(movie.slug, showHall, showDate, showtime);
   const bookedIds = occupiedSeatIds(store, showId);
   const blockedIds = new Set(store.blockedSeats[showId] ?? []);
   const showSeats = seats.map((seat) => ({ ...seat, type: store.seatTypes[showId]?.[seat.id] ?? seat.type, taken: bookedIds.has(seat.id) || blockedIds.has(seat.id) }));
@@ -76,7 +77,7 @@ function BookContent() {
             <Link href="/" className="back-home-pill">
               <ArrowLeft size={11} /> HOME
             </Link>
-            <span className="live-dot" /> IMMERSIVE SEATING <span className="brand-divider" /> {movie.hall.toUpperCase()}
+            <span className="live-dot" /> IMMERSIVE SEATING <span className="brand-divider" /> {showHall.toUpperCase()}
           </div>
         </header>
         <div className="scene-controls">
@@ -163,7 +164,7 @@ function BookContent() {
             </div>
             <div className="session">
               <span>
-                {movie.hall.toUpperCase()} <b>·</b> {showDateLabel} <b>·</b> {showtime}
+                {showHall.toUpperCase()} <b>·</b> {showDateLabel} <b>·</b> {showtime}
               </span>
             </div>
           </div>
@@ -272,7 +273,7 @@ function BookContent() {
           movieTitle={movie.title}
           showtime={showtime}
           showDate={showDate}
-          hall={movie.hall}
+          hall={showHall}
           format={movie.format}
           onClose={() => setConfirm(false)}
           priceForSeat={seatPrice}
@@ -287,7 +288,7 @@ function BookContent() {
             }
             updateStore((data) => ({ ...data, bookings: [...data.bookings, {
               id: bookingId, customerName: customer.name, email: customer.email, phone: customer.phone,
-              showId, movieSlug: movie.slug, movieTitle: movie.title, hall: movie.hall, showDate, showTime: showtime,
+              showId, movieSlug: movie.slug, movieTitle: movie.title, hall: showHall, showDate, showTime: showtime,
               seatIds: chosen.map((seat) => seat.id), seatTypes: Object.fromEntries(chosen.map((seat) => [seat.id, seat.type])),
               total, status: 'Confirmed', createdAt: new Date().toISOString(),
             }] }));
