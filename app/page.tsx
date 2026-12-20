@@ -44,7 +44,7 @@ export default function HomePage() {
       <nav className="lp-nav">
         <div className="lp-nav-inner">
           <Link className="wordmark" href="/">
-            <img className="brand-logo" src="/images/sylhet-cineplex-mark.svg" alt="" />
+            <img className="brand-logo" src="/images/sylhet-cineplex-logo.png" alt="Sylhet Cineplex" />
             <span>
               SYLHET<span className="brand-light"> CINEPLEX</span>
             </span>

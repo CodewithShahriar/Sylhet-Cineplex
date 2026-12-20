@@ -44,7 +44,7 @@ function BookContent() {
         <CinemaScene active={active} overview={overview} />
         <header className="brand">
           <Link className="wordmark" href="/">
-            <span className="brand-mark">S</span>
+            <img className="brand-logo" src="/images/sylhet-cineplex-logo.png" alt="Sylhet Cineplex" />
             <span>
               SYLHET<span className="brand-light"> CINEPLEX</span>
             </span>

@@ -39,20 +39,8 @@ export const movies: Movie[] = [
     hall: 'Hall 01',
     language: 'Bangla',
     accent: '#e04f44',
+    posterImage: '/images/toofan.jpg',
     showtimes: ['13:00', '16:15', '19:30', '22:30'],
-  },
-  {
-    slug: 'dune-part-two',
-    title: 'Dune: Part Two',
-    tagline: 'Long live the fighters. Filmed for IMAX.',
-    genre: 'Sci-Fi · Epic',
-    duration: '2h 46m',
-    rating: 'PG-13',
-    format: 'IMAX',
-    hall: 'Hall 03',
-    language: 'English',
-    accent: '#c98548',
-    showtimes: ['15:00', '18:30', '21:45'],
   },
   {
     slug: 'utshob',
@@ -65,6 +53,7 @@ export const movies: Movie[] = [
     hall: 'Hall 02',
     language: 'Bangla',
     accent: '#a82b39',
+    posterImage: '/images/utshob.jpg',
     showtimes: ['13:30', '16:45', '20:00'],
   },
   {
@@ -120,6 +109,7 @@ export const movies: Movie[] = [
     hall: 'Hall 01',
     language: 'Hindi',
     accent: '#a82b39',
+    posterImage: '/images/dhurandhar-the-revenge.jpg',
     showtimes: ['14:15', '18:00', '21:30'],
   },
   {
