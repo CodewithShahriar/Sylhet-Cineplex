@@ -24,7 +24,7 @@ function BookContent() {
   const params = useSearchParams();
   const store = useBookingStore();
   const movie = store.catalog.find((item) => item.slug === params.get('movie')) ?? getMovie(params.get('movie'));
-  const showtime = params.get('time') || movie.showtimes[0];
+  const showtime = params.get('time') || (movie.slug === 'toofan' ? movie.showtimes[2] ?? movie.showtimes[0] : movie.showtimes[0]);
   const dayIndex = Math.min(2, Math.max(0, Number(params.get('day') || 0)));
   const showDate = params.get('date') || DEMO_DATES[dayIndex];
   const showDateLabel = new Date(`${showDate}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase();

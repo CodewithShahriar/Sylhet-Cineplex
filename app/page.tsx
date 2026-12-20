@@ -7,6 +7,7 @@ import { DEMO_DATES } from '../lib/booking-store';
 import { useBookingStore } from '../lib/use-booking-store';
 
 const FORMATS = ['All', 'IMAX', 'Dolby Atmos', '2D Digital'] as const;
+const DEFAULT_BOOK_URL = '/book?movie=toofan&time=19:30&day=0';
 const dateLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 export default function HomePage() {
@@ -61,7 +62,7 @@ export default function HomePage() {
             <a href="#experiences">Experiences</a>
             <a href="#visit">Visit Us</a>
           </div>
-          <Link href="/book" className="lp-nav-cta">
+          <Link href={DEFAULT_BOOK_URL} className="lp-nav-cta">
             BUY TICKETS <ArrowRight size={13} />
           </Link>
         </div>
@@ -83,7 +84,7 @@ export default function HomePage() {
             Step inside the auditorium in 3D before you book.
           </p>
           <div className="lp-hero-actions">
-            <Link href="/book" className="book-button lp-primary-btn">
+            <Link href={DEFAULT_BOOK_URL} className="book-button lp-primary-btn">
               <Ticket size={15} /> BUY TICKETS NOW <ArrowRight size={15} />
             </Link>
             <a href="#now-showing" className="lp-secondary-btn">
@@ -255,7 +256,7 @@ export default function HomePage() {
               </div>
               <h3>Live 3D Seat Preview</h3>
               <p>Click any seat from Row A to Row I to inspect exact screen distance, field of view, and unobstructed sightlines before paying.</p>
-              <Link href="/book" className="lp-exp-link">
+              <Link href={DEFAULT_BOOK_URL} className="lp-exp-link">
                 OPEN 3D AUDITORIUM <ArrowRight size={13} />
               </Link>
             </div>
@@ -314,7 +315,7 @@ export default function HomePage() {
               <span><Clock size={14} /> Box Office Open Daily: 11:30 AM – 11:00 PM</span>
               <span><Phone size={14} /> +880 1700-000310 · info@sylhetcineplex.com</span>
             </div>
-            <Link href="/book" className="book-button lp-visit-btn">
+            <Link href={DEFAULT_BOOK_URL} className="book-button lp-visit-btn">
               BOOK YOUR SEAT NOW <ArrowRight size={14} />
             </Link>
           </div>
