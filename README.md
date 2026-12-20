@@ -15,7 +15,7 @@ A modern cinema booking platform featuring an interactive 3D auditorium, immersi
 
 <br />
 
-<a href="./public/videos/sylhet-cineplex.mp4"><strong>▶ Watch the Sylhet Cineplex demo video</strong></a>
+<a href="./public/videos/sylhet-cineplex.mp4"><img src="./public/images/sylhet-cineplex.gif" alt="Sylhet Cineplex interactive 3D seat booking demo" width="100%" /></a>
 
 </div>
 
