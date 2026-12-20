@@ -67,7 +67,7 @@ function BookContent() {
   return (
     <main className="experience">
       <section className="visual">
-        <CinemaScene active={active} overview={overview} muted={muted} />
+        <CinemaScene active={active} selectedIds={selected} overview={overview} muted={muted} />
         <header className="brand">
           <Link className="wordmark" href="/">
             <img className="brand-logo" src="/images/sylhet-cineplex-symbol.png" alt="" />
