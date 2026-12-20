@@ -51,7 +51,7 @@ export default function HomePage() {
       <nav className="lp-nav">
         <div className="lp-nav-inner">
           <Link className="wordmark" href="/">
-            <img className="brand-logo" src="/images/sylhet-cineplex-logo.png" alt="Sylhet Cineplex" />
+            <img className="brand-logo" src="/images/sylhet-cineplex-symbol.png" alt="" />
             <span>
               SYLHET<span className="brand-light"> CINEPLEX</span>
             </span>
@@ -73,7 +73,7 @@ export default function HomePage() {
         <div className="lp-hero-scrim" />
         <div className="lp-hero-content">
           <div className="lp-eyebrow">
-            <span className="live-dot" /> ZINDABAZAR, SYLHET · IMAX &amp; DOLBY ATMOS
+            <span className="live-dot" /> SYLHET · IMAX &amp; DOLBY ATMOS
           </div>
           <h1>
             <span className="lp-hero-title-main">Cinema, <em>Elevated.</em></span>
@@ -307,9 +307,9 @@ export default function HomePage() {
           <div className="lp-visit-card">
             <div className="eyebrow">VISIT SYLHET CINEPLEX</div>
             <h3>
-              Zindabazar, <em>Sylhet.</em>
+              <em>Sylhet.</em>
             </h3>
-            <p>Level 5, Sylhet Grand Plaza, Zindabazar Point, Sylhet 3100, Bangladesh.</p>
+            <p>Sylhet, Bangladesh.</p>
             <div className="lp-contact-list">
               <span><MapPin size={14} /> Free Basement Parking for Ticket Holders</span>
               <span><Clock size={14} /> Box Office Open Daily: 11:30 AM – 11:00 PM</span>
