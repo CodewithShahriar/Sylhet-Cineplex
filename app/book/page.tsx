@@ -38,6 +38,7 @@ function BookContent() {
 
   const [selected, setSelected] = useState<string[]>([]);
   const [overview, setOverview] = useState(false);
+  const [previewClosed, setPreviewClosed] = useState(false);
   const [muted, setMuted] = useState(true);
   const manualAudioRef = useRef(false);
   const [confirm, setConfirm] = useState(false);
@@ -59,6 +60,7 @@ function BookContent() {
     if (!liveSeat || liveSeat.taken || currentShow?.enabled === false) return;
     const removing = selected.includes(s.id);
     if (!removing) setOverview(false);
+    if (!removing) setPreviewClosed(false);
     setSelected((prev) => (removing ? prev.filter((id) => id !== s.id) : [...prev, s.id]));
   };
 
@@ -110,13 +112,13 @@ function BookContent() {
             </span>
           </div>
         )}
-        {active && !overview && view && (
+        {active && !overview && view && !previewClosed && (
           <motion.div className="view-overlay" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
             <div className="overlay-head">
               <span>
                 <i className="live-dot" /> VIEW FROM {active.id}
               </span>
-              <span>LIVE PREVIEW</span>
+              <div className="overlay-head-actions"><span>LIVE PREVIEW</span><button className="overlay-close" aria-label="Close seat view preview" title="Close preview" onClick={() => setPreviewClosed(true)}><X size={13}/></button></div>
             </div>
             <div className="overlay-grid">
               <div>
